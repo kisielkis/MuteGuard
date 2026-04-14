@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">MuteGuard</string>
+    <string name="notification_channel_name">Blokada głośności</string>
+    <string name="notification_channel_description">Powiadomienie aktywne gdy blokada głośności jest włączona</string>
+    <string name="notification_title">MuteGuard aktywny</string>
+    <string name="notification_text">Blokada zmiany głośności jest włączona</string>
 </resources>
