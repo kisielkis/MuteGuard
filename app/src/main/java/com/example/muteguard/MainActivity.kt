@@ -11,22 +11,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,12 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.ContextCompat.startForegroundService
 import com.example.muteguard.ui.theme.MuteGuardTheme
@@ -123,6 +114,10 @@ fun MuteGuardScreen(
     var isBlocked by remember { mutableStateOf(false) }
     var muteBeforeBlock by remember { mutableStateOf(false) }
 
+    val screenWidth = LocalConfiguration.current.screenWidthDp
+    val logoSize   = (screenWidth * 0.60f).dp
+    val buttonSize = (screenWidth * 0.35f).dp
+
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         Column(
             modifier = Modifier
@@ -132,60 +127,23 @@ fun MuteGuardScreen(
             verticalArrangement = Arrangement.Center
         ) {
 
-            Text(
-                text = "Mute Guard",
-                fontSize = 36.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+            // App logo
+            Image(
+                painter = painterResource(R.drawable.logo),
+                contentDescription = "Mute Guard",
+                modifier = Modifier.size(logoSize)
             )
 
             Spacer(modifier = Modifier.height(40.dp))
 
-            // Status indicator
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = when {
-                    isBlocked -> MaterialTheme.colorScheme.errorContainer
-                    isMuted -> MaterialTheme.colorScheme.primaryContainer
-                    else -> MaterialTheme.colorScheme.surfaceVariant
-                },
-                modifier = Modifier.fillMaxWidth(0.85f)
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = when {
-                            isBlocked -> "Wyciszono i zablokowano zmianę głośności"
-                            isMuted -> "Wyciszono"
-                            else -> "Dźwięk aktywny"
-                        },
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = when {
-                            isBlocked -> MaterialTheme.colorScheme.onErrorContainer
-                            isMuted -> MaterialTheme.colorScheme.onPrimaryContainer
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(48.dp))
-
-            // buttonMute
-            // Toggles mute only. Does NOT auto-toggle buttonMuteAndBlock.
-            // If mute is turned off while blocking is active, blocking is also stopped.
+            // buttonMute — toggles mute only, does NOT auto-toggle buttonMuteAndBlock
             Image(
                 painter = painterResource(
                     id = if (isMuted) R.drawable.speaker_muted else R.drawable.speaker
                 ),
                 contentDescription = if (isMuted) "Wyciszono" else "Wycisz",
                 modifier = Modifier
-                    .size((LocalConfiguration.current.screenWidthDp * 0.25f).dp)
+                    .size(buttonSize)
                     .clickable {
                         isMuted = !isMuted
                         onMuteChanged(isMuted)
@@ -196,18 +154,16 @@ fun MuteGuardScreen(
                     }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-            // buttonMuteAndBlock
-            // Turning ON: saves current isMuted, sets isMuted=true, starts blocking service.
-            // Turning OFF: stops blocking service, restores isMuted to value before blocking.
+            // buttonMuteAndBlock — turning ON also mutes; turning OFF restores prior mute state
             Image(
                 painter = painterResource(
                     id = if (isBlocked) R.drawable.speaker_block_muted else R.drawable.speaker_block
                 ),
                 contentDescription = if (isBlocked) "Zablokowano głośność" else "Wycisz i zablokuj",
                 modifier = Modifier
-                    .size((LocalConfiguration.current.screenWidthDp * 0.25f).dp)
+                    .size(buttonSize)
                     .clickable {
                         if (!isBlocked) {
                             muteBeforeBlock = isMuted
@@ -224,16 +180,6 @@ fun MuteGuardScreen(
                             onMuteChanged(muteBeforeBlock)
                         }
                     }
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Text(
-                text = "\"Wycisz\" wycisza dźwięk.\n\"Wycisz i Zablokuj\" wycisza i blokuje zmianę\ngłośności przez inne aplikacje.",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                lineHeight = 18.sp
             )
         }
     }
