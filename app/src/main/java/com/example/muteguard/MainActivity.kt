@@ -133,18 +133,10 @@ fun MuteGuardScreen(
         ) {
 
             Text(
-                text = "MuteGuard",
+                text = "Mute Guard",
                 fontSize = 36.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Kontrola dźwięku",
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(40.dp))
