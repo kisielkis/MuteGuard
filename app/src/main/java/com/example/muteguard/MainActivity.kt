@@ -127,8 +127,7 @@ fun MuteGuardScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 24.dp),
+                .padding(innerPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -158,7 +157,7 @@ fun MuteGuardScreen(
                     isMuted -> MaterialTheme.colorScheme.primaryContainer
                     else -> MaterialTheme.colorScheme.surfaceVariant
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(0.85f)
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -198,7 +197,7 @@ fun MuteGuardScreen(
                     }
                 },
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxWidth(0.85f)
                     .height(64.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -244,7 +243,7 @@ fun MuteGuardScreen(
                     }
                 },
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxWidth(0.85f)
                     .height(64.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -258,10 +257,12 @@ fun MuteGuardScreen(
                         MaterialTheme.colorScheme.onSurfaceVariant
                 )
             ) {
-                Text(
-                    text = if (isBlocked) "ZABLOKOWANO GŁOŚNOŚĆ" else "WYCISZ I ZABLOKUJ",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold
+                Image(
+                    painter = painterResource(
+                        id = if (isBlocked) R.drawable.speaker_block_muted else R.drawable.speaker_block
+                    ),
+                    contentDescription = if (isBlocked) "Zablokowano głośność" else "Wycisz i zablokuj",
+                    modifier = Modifier.size(32.dp)
                 )
             }
 
