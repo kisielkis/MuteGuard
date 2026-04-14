@@ -22,8 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Image
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -38,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -179,84 +179,52 @@ fun MuteGuardScreen(
             // buttonMute
             // Toggles mute only. Does NOT auto-toggle buttonMuteAndBlock.
             // If mute is turned off while blocking is active, blocking is also stopped.
-            Button(
-                onClick = {
-                    isMuted = !isMuted
-                    onMuteChanged(isMuted)
-                    if (!isMuted && isBlocked) {
-                        isBlocked = false
-                        onBlockChanged(false)
-                    }
-                },
+            Image(
+                painter = painterResource(
+                    id = if (isMuted) R.drawable.speaker_muted else R.drawable.speaker
+                ),
+                contentDescription = if (isMuted) "Wyciszono" else "Wycisz",
                 modifier = Modifier
-                    .fillMaxWidth(0.85f)
-                    .height(64.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isMuted)
-                        MaterialTheme.colorScheme.primary
-                    else
-                        MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = if (isMuted)
-                        MaterialTheme.colorScheme.onPrimary
-                    else
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            ) {
-                Image(
-                    painter = painterResource(
-                        id = if (isMuted) R.drawable.speaker_muted else R.drawable.speaker
-                    ),
-                    contentDescription = if (isMuted) "Wyciszono" else "Wycisz",
-                    modifier = Modifier.size(32.dp)
-                )
-            }
+                    .size((LocalConfiguration.current.screenWidthDp * 0.25f).dp)
+                    .clickable {
+                        isMuted = !isMuted
+                        onMuteChanged(isMuted)
+                        if (!isMuted && isBlocked) {
+                            isBlocked = false
+                            onBlockChanged(false)
+                        }
+                    }
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
             // buttonMuteAndBlock
             // Turning ON: saves current isMuted, sets isMuted=true, starts blocking service.
             // Turning OFF: stops blocking service, restores isMuted to value before blocking.
-            Button(
-                onClick = {
-                    if (!isBlocked) {
-                        muteBeforeBlock = isMuted
-                        isBlocked = true
-                        if (!isMuted) {
-                            isMuted = true
-                            onMuteChanged(true)
-                        }
-                        onBlockChanged(true)
-                    } else {
-                        isBlocked = false
-                        onBlockChanged(false)
-                        isMuted = muteBeforeBlock
-                        onMuteChanged(muteBeforeBlock)
-                    }
-                },
+            Image(
+                painter = painterResource(
+                    id = if (isBlocked) R.drawable.speaker_block_muted else R.drawable.speaker_block
+                ),
+                contentDescription = if (isBlocked) "Zablokowano głośność" else "Wycisz i zablokuj",
                 modifier = Modifier
-                    .fillMaxWidth(0.85f)
-                    .height(64.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isBlocked)
-                        MaterialTheme.colorScheme.error
-                    else
-                        MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = if (isBlocked)
-                        MaterialTheme.colorScheme.onError
-                    else
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            ) {
-                Image(
-                    painter = painterResource(
-                        id = if (isBlocked) R.drawable.speaker_block_muted else R.drawable.speaker_block
-                    ),
-                    contentDescription = if (isBlocked) "Zablokowano głośność" else "Wycisz i zablokuj",
-                    modifier = Modifier.size(32.dp)
-                )
-            }
+                    .size((LocalConfiguration.current.screenWidthDp * 0.25f).dp)
+                    .clickable {
+                        if (!isBlocked) {
+                            muteBeforeBlock = isMuted
+                            isBlocked = true
+                            if (!isMuted) {
+                                isMuted = true
+                                onMuteChanged(true)
+                            }
+                            onBlockChanged(true)
+                        } else {
+                            isBlocked = false
+                            onBlockChanged(false)
+                            isMuted = muteBeforeBlock
+                            onMuteChanged(muteBeforeBlock)
+                        }
+                    }
+            )
 
             Spacer(modifier = Modifier.height(32.dp))
 
