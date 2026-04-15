@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
+import android.content.res.Configuration
 import android.database.ContentObserver
 import android.os.Build
 import android.os.Bundle
@@ -19,11 +20,13 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -154,73 +157,143 @@ fun MuteGuardScreen(
         }
     }
 
-    val screenWidth = LocalConfiguration.current.screenWidthDp
-    val logoSize   = (screenWidth * 0.60f).dp
-    val buttonSize = (screenWidth * 0.35f).dp
+    val configuration = LocalConfiguration.current
+    val isLandscape  = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val screenWidth  = configuration.screenWidthDp
+    val screenHeight = configuration.screenHeightDp
+
+    // Portrait: sizes relative to screen width
+    // Landscape: sizes relative to screen height (the constraining dimension)
+    val logoSize   = if (isLandscape) (screenHeight * 0.45f).dp else (screenWidth * 0.40f).dp
+    val buttonSize = if (isLandscape) (screenHeight * 0.30f).dp else (screenWidth * 0.25f).dp
 
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-
-            // App logo
-            Image(
-                painter = painterResource(R.drawable.logo),
-                contentDescription = "Mute Guard",
-                modifier = Modifier.size(logoSize)
-            )
-
-            Spacer(modifier = Modifier.height(40.dp))
-
-            // buttonMute — toggles mute only, does NOT auto-toggle buttonMuteAndBlock
-            Image(
-                painter = painterResource(
-                    id = if (isMuted) R.drawable.speaker_muted else R.drawable.speaker
-                ),
-                contentDescription = if (isMuted) "Wyciszono" else "Wycisz",
+        if (isLandscape) {
+            // ── Landscape: logo left │ buttons right (side by side) ──
+            Row(
                 modifier = Modifier
-                    .size(buttonSize)
-                    .clickable {
-                        isMuted = !isMuted
-                        onMuteChanged(isMuted)
-                        if (!isMuted && isBlocked) {
-                            isBlocked = false
-                            onBlockChanged(false)
-                        }
-                    }
-            )
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.logo),
+                    contentDescription = "Mute Guard",
+                    modifier = Modifier.size(logoSize)
+                )
 
-            Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.width(48.dp))
 
-            // buttonMuteAndBlock — turning ON also mutes; turning OFF restores prior mute state
-            Image(
-                painter = painterResource(
-                    id = if (isBlocked) R.drawable.speaker_block_muted else R.drawable.speaker_block
-                ),
-                contentDescription = if (isBlocked) "Zablokowano głośność" else "Wycisz i zablokuj",
-                modifier = Modifier
-                    .size(buttonSize)
-                    .clickable {
-                        if (!isBlocked) {
-                            muteBeforeBlock = isMuted
-                            isBlocked = true
-                            if (!isMuted) {
-                                isMuted = true
-                                onMuteChanged(true)
+                // buttonMute
+                Image(
+                    painter = painterResource(
+                        id = if (isMuted) R.drawable.speaker_muted else R.drawable.speaker
+                    ),
+                    contentDescription = if (isMuted) "Wyciszono" else "Wycisz",
+                    modifier = Modifier
+                        .size(buttonSize)
+                        .clickable {
+                            isMuted = !isMuted
+                            onMuteChanged(isMuted)
+                            if (!isMuted && isBlocked) {
+                                isBlocked = false
+                                onBlockChanged(false)
                             }
-                            onBlockChanged(true)
-                        } else {
-                            isBlocked = false
-                            onBlockChanged(false)
-                            isMuted = muteBeforeBlock
-                            onMuteChanged(muteBeforeBlock)
                         }
-                    }
-            )
+                )
+
+                Spacer(modifier = Modifier.width(24.dp))
+
+                // buttonMuteAndBlock
+                Image(
+                    painter = painterResource(
+                        id = if (isBlocked) R.drawable.speaker_block_muted else R.drawable.speaker_block
+                    ),
+                    contentDescription = if (isBlocked) "Zablokowano głośność" else "Wycisz i zablokuj",
+                    modifier = Modifier
+                        .size(buttonSize)
+                        .clickable {
+                            if (!isBlocked) {
+                                muteBeforeBlock = isMuted
+                                isBlocked = true
+                                if (!isMuted) {
+                                    isMuted = true
+                                    onMuteChanged(true)
+                                }
+                                onBlockChanged(true)
+                            } else {
+                                isBlocked = false
+                                onBlockChanged(false)
+                                isMuted = muteBeforeBlock
+                                onMuteChanged(muteBeforeBlock)
+                            }
+                        }
+                )
+            }
+        } else {
+            // ── Portrait: logo top, buttons stacked below ──
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.logo),
+                    contentDescription = "Mute Guard",
+                    modifier = Modifier.size(logoSize)
+                )
+
+                Spacer(modifier = Modifier.height(40.dp))
+
+                // buttonMute
+                Image(
+                    painter = painterResource(
+                        id = if (isMuted) R.drawable.speaker_muted else R.drawable.speaker
+                    ),
+                    contentDescription = if (isMuted) "Wyciszono" else "Wycisz",
+                    modifier = Modifier
+                        .size(buttonSize)
+                        .clickable {
+                            isMuted = !isMuted
+                            onMuteChanged(isMuted)
+                            if (!isMuted && isBlocked) {
+                                isBlocked = false
+                                onBlockChanged(false)
+                            }
+                        }
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // buttonMuteAndBlock
+                Image(
+                    painter = painterResource(
+                        id = if (isBlocked) R.drawable.speaker_block_muted else R.drawable.speaker_block
+                    ),
+                    contentDescription = if (isBlocked) "Zablokowano głośność" else "Wycisz i zablokuj",
+                    modifier = Modifier
+                        .size(buttonSize)
+                        .clickable {
+                            if (!isBlocked) {
+                                muteBeforeBlock = isMuted
+                                isBlocked = true
+                                if (!isMuted) {
+                                    isMuted = true
+                                    onMuteChanged(true)
+                                }
+                                onBlockChanged(true)
+                            } else {
+                                isBlocked = false
+                                onBlockChanged(false)
+                                isMuted = muteBeforeBlock
+                                onMuteChanged(muteBeforeBlock)
+                            }
+                        }
+                )
+            }
         }
     }
 }
