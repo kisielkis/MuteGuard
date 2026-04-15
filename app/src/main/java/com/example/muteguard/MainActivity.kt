@@ -5,13 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.res.Configuration
-import android.database.ContentObserver
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -34,6 +32,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -128,33 +129,47 @@ fun MuteGuardScreen(
 
     val context      = LocalContext.current
     val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
-    val streams      = remember {
-        listOf(
-            AudioManager.STREAM_MUSIC,
-            AudioManager.STREAM_RING,
-            AudioManager.STREAM_NOTIFICATION,
-            AudioManager.STREAM_ALARM
-        )
-    }
 
-    // Observe system audio settings — when volume is raised externally, clear mute state.
-    // Skipped when blocking is active (VolumeBlockerService resets volume anyway).
+    // Returns true when the primary audio stream (STREAM_MUSIC) is silent.
+    // STREAM_RING is intentionally excluded — it can be 0 in vibrate/DND mode
+    // even when media audio is fully active, which would give false positives.
+    fun isMusicMuted() = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) == 0
+
+    // BroadcastReceiver for android.media.VOLUME_CHANGED_ACTION — fires reliably
+    // for every AudioManager volume change (physical buttons, other apps, system).
+    // ContentObserver on Settings.System is NOT used because AudioManager writes
+    // don't always propagate there on all devices/Android versions.
     DisposableEffect(Unit) {
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context, intent: Intent) {
                 if (isBlockedState.value) return
-                val anyAboveZero = streams.any { audioManager.getStreamVolume(it) > 0 }
-                if (anyAboveZero && isMutedState.value) {
-                    isMutedState.value = false
+                val streamType = intent.getIntExtra(
+                    "android.media.EXTRA_VOLUME_STREAM_TYPE", -1
+                )
+                if (streamType == AudioManager.STREAM_MUSIC) {
+                    isMutedState.value = isMusicMuted()
                 }
             }
         }
-        context.contentResolver.registerContentObserver(
-            Settings.System.CONTENT_URI, true, observer
+        ContextCompat.registerReceiver(
+            context, receiver,
+            IntentFilter("android.media.VOLUME_CHANGED_ACTION"),
+            ContextCompat.RECEIVER_NOT_EXPORTED
         )
-        onDispose {
-            context.contentResolver.unregisterContentObserver(observer)
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+
+    // Sync icon on app start and every return from background (ON_RESUME covers both).
+    // Skipped when blocking is active — service keeps volume at 0 regardless.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && !isBlockedState.value) {
+                isMutedState.value = isMusicMuted()
+            }
         }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val configuration = LocalConfiguration.current
