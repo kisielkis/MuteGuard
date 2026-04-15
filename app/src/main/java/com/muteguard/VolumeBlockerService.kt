@@ -1,4 +1,4 @@
-package com.example.muteguard
+package com.muteguard
 
 import android.annotation.SuppressLint
 import android.app.Notification

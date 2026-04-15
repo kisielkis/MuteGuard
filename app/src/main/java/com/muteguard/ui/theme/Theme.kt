@@ -1,4 +1,4 @@
-package com.example.muteguard.ui.theme
+package com.muteguard.ui.theme
 
 import android.app.Activity
 import android.os.Build

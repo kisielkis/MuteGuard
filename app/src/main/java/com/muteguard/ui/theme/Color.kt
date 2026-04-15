@@ -1,4 +1,4 @@
-package com.example.muteguard.ui.theme
+package com.muteguard.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.muteguard"
+    namespace = "com.muteguard"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -12,7 +12,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.muteguard"
+        applicationId = "com.muteguard"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
