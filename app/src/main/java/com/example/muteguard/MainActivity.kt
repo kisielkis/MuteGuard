@@ -5,8 +5,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
+import android.database.ContentObserver
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -22,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -110,9 +116,43 @@ fun MuteGuardScreen(
 ) {
     // muteBeforeBlock: stores isMuted state captured the moment blocking is enabled,
     // so it can be restored when blocking is turned off.
-    var isMuted by remember { mutableStateOf(false) }
-    var isBlocked by remember { mutableStateOf(false) }
+    // Explicit MutableState references needed so ContentObserver can update them from its lambda.
+    val isMutedState   = remember { mutableStateOf(false) }
+    val isBlockedState = remember { mutableStateOf(false) }
+    var isMuted   by isMutedState
+    var isBlocked by isBlockedState
     var muteBeforeBlock by remember { mutableStateOf(false) }
+
+    val context      = LocalContext.current
+    val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    val streams      = remember {
+        listOf(
+            AudioManager.STREAM_MUSIC,
+            AudioManager.STREAM_RING,
+            AudioManager.STREAM_NOTIFICATION,
+            AudioManager.STREAM_ALARM
+        )
+    }
+
+    // Observe system audio settings — when volume is raised externally, clear mute state.
+    // Skipped when blocking is active (VolumeBlockerService resets volume anyway).
+    DisposableEffect(Unit) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                if (isBlockedState.value) return
+                val anyAboveZero = streams.any { audioManager.getStreamVolume(it) > 0 }
+                if (anyAboveZero && isMutedState.value) {
+                    isMutedState.value = false
+                }
+            }
+        }
+        context.contentResolver.registerContentObserver(
+            Settings.System.CONTENT_URI, true, observer
+        )
+        onDispose {
+            context.contentResolver.unregisterContentObserver(observer)
+        }
+    }
 
     val screenWidth = LocalConfiguration.current.screenWidthDp
     val logoSize   = (screenWidth * 0.60f).dp
