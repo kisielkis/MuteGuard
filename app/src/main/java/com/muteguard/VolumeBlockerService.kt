@@ -25,6 +25,7 @@ class VolumeBlockerService : Service() {
     companion object {
         const val NOTIFICATION_ID = 1001
         const val CHANNEL_ID = "muteguard_volume_blocker"
+        var blockingEnabled = false
     }
 
     override fun onCreate() {
@@ -34,6 +35,7 @@ class VolumeBlockerService : Service() {
 
         volumeReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
+                if (!blockingEnabled) return
                 if (intent.action == "android.media.VOLUME_CHANGED_ACTION") {
                     val streamType = intent.getIntExtra(
                         "android.media.EXTRA_VOLUME_STREAM_TYPE", -1
@@ -42,11 +44,23 @@ class VolumeBlockerService : Service() {
                         "android.media.EXTRA_VOLUME_STREAM_VALUE", -1
                     )
                     if (streamType >= 0 && newVolume > 0) {
-                        audioManager.setStreamVolume(streamType, 0, 0)
+                        try {
+                            audioManager.setStreamVolume(streamType, 0, 0)
+                        } catch (_: SecurityException) {
+                            // Thrown on Android 6+ when DND mode is active and the app
+                            // lacks ACCESS_NOTIFICATION_POLICY for ring/notification streams.
+                        }
                     }
                 }
             }
         }
+
+        ContextCompat.registerReceiver(
+            this,
+            volumeReceiver,
+            IntentFilter("android.media.VOLUME_CHANGED_ACTION"),
+            ContextCompat.RECEIVER_EXPORTED
+        )
     }
 
     @SuppressLint("InlinedApi")
@@ -61,14 +75,6 @@ class VolumeBlockerService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, buildNotification())
         }
-
-        val filter = IntentFilter("android.media.VOLUME_CHANGED_ACTION")
-        ContextCompat.registerReceiver(
-            this,
-            volumeReceiver,
-            filter,
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
 
         return START_STICKY
     }

@@ -90,14 +90,24 @@ class MainActivity : ComponentActivity() {
     private fun applyMute(muted: Boolean) {
         if (muted) {
             for (stream in streamsToMute) {
-                savedVolumes[stream] = audioManager.getStreamVolume(stream)
-                audioManager.setStreamVolume(stream, 0, 0)
+                val current = audioManager.getStreamVolume(stream)
+                try {
+                    audioManager.setStreamVolume(stream, 0, 0)
+                    savedVolumes[stream] = current  // only save if mute succeeded
+                } catch (_: SecurityException) {
+                    // Thrown on Android 6+ when DND mode is active and the app
+                    // lacks ACCESS_NOTIFICATION_POLICY for ring/notification streams.
+                    // Stream was not muted — skip saving so unmute won't touch it either.
+                }
             }
         } else {
             for (stream in streamsToMute) {
-                val restored = savedVolumes[stream]
-                    ?: (audioManager.getStreamMaxVolume(stream) / 2)
-                audioManager.setStreamVolume(stream, restored, 0)
+                val restored = savedVolumes[stream] ?: continue
+                try {
+                    audioManager.setStreamVolume(stream, restored, 0)
+                } catch (_: SecurityException) {
+                    // Same DND guard as above.
+                }
             }
             savedVolumes.clear()
         }
@@ -106,8 +116,10 @@ class MainActivity : ComponentActivity() {
     private fun applyBlock(blocked: Boolean) {
         val intent = Intent(this, VolumeBlockerService::class.java)
         if (blocked) {
+            VolumeBlockerService.blockingEnabled = true
             startForegroundService(this, intent)
         } else {
+            VolumeBlockerService.blockingEnabled = false
             stopService(intent)
         }
     }
@@ -118,14 +130,11 @@ fun MuteGuardScreen(
     onMuteChanged: (Boolean) -> Unit,
     onBlockChanged: (Boolean) -> Unit
 ) {
-    // muteBeforeBlock: stores isMuted state captured the moment blocking is enabled,
-    // so it can be restored when blocking is turned off.
-    // Explicit MutableState references needed so ContentObserver can update them from its lambda.
+    // Explicit MutableState references needed so BroadcastReceiver can update them from its lambda.
     val isMutedState   = remember { mutableStateOf(false) }
     val isBlockedState = remember { mutableStateOf(false) }
     var isMuted   by isMutedState
     var isBlocked by isBlockedState
-    var muteBeforeBlock by remember { mutableStateOf(false) }
 
     val context      = LocalContext.current
     val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
@@ -154,9 +163,11 @@ fun MuteGuardScreen(
         ContextCompat.registerReceiver(
             context, receiver,
             IntentFilter("android.media.VOLUME_CHANGED_ACTION"),
-            ContextCompat.RECEIVER_NOT_EXPORTED
+            ContextCompat.RECEIVER_EXPORTED
         )
-        onDispose { context.unregisterReceiver(receiver) }
+        onDispose {
+            try { context.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) {}
+        }
     }
 
     // Sync icon on app start and every return from background (ON_RESUME covers both).
@@ -201,24 +212,22 @@ fun MuteGuardScreen(
                 Spacer(modifier = Modifier.width(48.dp))
 
                 // buttonMute
-                Image(
-                    painter = painterResource(
-                        id = if (isMuted) R.drawable.speaker_muted else R.drawable.speaker
-                    ),
-                    contentDescription = if (isMuted) "Wyciszono" else "Wycisz",
-                    modifier = Modifier
-                        .size(buttonSize)
-                        .clickable {
-                            isMuted = !isMuted
-                            onMuteChanged(isMuted)
-                            if (!isMuted && isBlocked) {
-                                isBlocked = false
-                                onBlockChanged(false)
+                if (!isBlocked) {
+                    Image(
+                        painter = painterResource(
+                            id = if (isMuted) R.drawable.speaker_muted else R.drawable.speaker
+                        ),
+                        contentDescription = if (isMuted) "Wyciszono" else "Wycisz",
+                        modifier = Modifier
+                            .size(buttonSize)
+                            .clickable {
+                                isMuted = !isMuted
+                                onMuteChanged(isMuted)
                             }
-                        }
-                )
+                    )
 
-                Spacer(modifier = Modifier.width(24.dp))
+                    Spacer(modifier = Modifier.width(24.dp))
+                }
 
                 // buttonMuteAndBlock
                 Image(
@@ -230,7 +239,6 @@ fun MuteGuardScreen(
                         .size(buttonSize)
                         .clickable {
                             if (!isBlocked) {
-                                muteBeforeBlock = isMuted
                                 isBlocked = true
                                 if (!isMuted) {
                                     isMuted = true
@@ -240,8 +248,8 @@ fun MuteGuardScreen(
                             } else {
                                 isBlocked = false
                                 onBlockChanged(false)
-                                isMuted = muteBeforeBlock
-                                onMuteChanged(muteBeforeBlock)
+                                isMuted = false
+                                onMuteChanged(false)
                             }
                         }
                 )
@@ -264,24 +272,22 @@ fun MuteGuardScreen(
                 Spacer(modifier = Modifier.height(40.dp))
 
                 // buttonMute
-                Image(
-                    painter = painterResource(
-                        id = if (isMuted) R.drawable.speaker_muted else R.drawable.speaker
-                    ),
-                    contentDescription = if (isMuted) "Wyciszono" else "Wycisz",
-                    modifier = Modifier
-                        .size(buttonSize)
-                        .clickable {
-                            isMuted = !isMuted
-                            onMuteChanged(isMuted)
-                            if (!isMuted && isBlocked) {
-                                isBlocked = false
-                                onBlockChanged(false)
+                if (!isBlocked) {
+                    Image(
+                        painter = painterResource(
+                            id = if (isMuted) R.drawable.speaker_muted else R.drawable.speaker
+                        ),
+                        contentDescription = if (isMuted) "Wyciszono" else "Wycisz",
+                        modifier = Modifier
+                            .size(buttonSize)
+                            .clickable {
+                                isMuted = !isMuted
+                                onMuteChanged(isMuted)
                             }
-                        }
-                )
+                    )
 
-                Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
 
                 // buttonMuteAndBlock
                 Image(
@@ -293,7 +299,6 @@ fun MuteGuardScreen(
                         .size(buttonSize)
                         .clickable {
                             if (!isBlocked) {
-                                muteBeforeBlock = isMuted
                                 isBlocked = true
                                 if (!isMuted) {
                                     isMuted = true
@@ -303,8 +308,8 @@ fun MuteGuardScreen(
                             } else {
                                 isBlocked = false
                                 onBlockChanged(false)
-                                isMuted = muteBeforeBlock
-                                onMuteChanged(muteBeforeBlock)
+                                isMuted = false
+                                onMuteChanged(false)
                             }
                         }
                 )
