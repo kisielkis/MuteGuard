@@ -64,6 +64,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        savedInstanceState?.let { bundle ->
+            for (stream in streamsToMute) {
+                val key = "vol_$stream"
+                if (bundle.containsKey(key)) savedVolumes[stream] = bundle.getInt(key)
+            }
+        }
         requestNotificationPermissionIfNeeded()
         enableEdgeToEdge()
         setContent {
@@ -110,6 +116,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
             savedVolumes.clear()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        for ((stream, volume) in savedVolumes) {
+            outState.putInt("vol_$stream", volume)
         }
     }
 

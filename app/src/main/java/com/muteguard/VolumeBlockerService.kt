@@ -55,6 +55,7 @@ class VolumeBlockerService : Service() {
             }
         }
 
+        blockingEnabled = true
         ContextCompat.registerReceiver(
             this,
             volumeReceiver,
@@ -76,7 +77,7 @@ class VolumeBlockerService : Service() {
             startForeground(NOTIFICATION_ID, buildNotification())
         }
 
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onDestroy() {
