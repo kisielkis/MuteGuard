@@ -26,6 +26,7 @@ class VolumeBlockerService : Service() {
         const val NOTIFICATION_ID = 1001
         const val CHANNEL_ID = "muteguard_volume_blocker"
         var blockingEnabled = false
+        var isRunning = false
     }
 
     override fun onCreate() {
@@ -56,6 +57,7 @@ class VolumeBlockerService : Service() {
         }
 
         blockingEnabled = true
+        isRunning = true
         ContextCompat.registerReceiver(
             this,
             volumeReceiver,
@@ -82,6 +84,7 @@ class VolumeBlockerService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        isRunning = false
         try {
             unregisterReceiver(volumeReceiver)
         } catch (_: IllegalArgumentException) {
