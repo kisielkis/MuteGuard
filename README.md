@@ -2,6 +2,8 @@
 
 Android app for muting audio and blocking volume changes from other applications.
 
+https://play.google.com/store/apps/details?id=com.muteguard&hl=en_IE
+
 ## Features
 
 | Button | Action |
